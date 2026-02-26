@@ -1,0 +1,115 @@
+---
+title: "wordle"
+format: html
+editor: visual
+---
+
+```{r}
+load_dictionary <- function(filename) {
+  words <- readLines(filename, warn = FALSE)
+  return(words)
+}
+valid_list <- load_dictionary("/Users/stellalin/Downloads/collins-scrabble-words-2019.txt")
+solution_list <- load_dictionary("/Users/stellalin/Downloads/google-10000-english-usa-no-swears.txt")
+
+solution_list <- intersect(valid_list, solution_list)
+```
+
+```{r}
+pick_solution <- function(solution_list) {
+  five_letter_words <- solution_list[nchar(solution_list) == 5]
+  chosen_word <- sample(five_letter_words, 1)
+  split_word <- strsplit(chosen_word, "")[[1]]
+  return(split_word)
+}
+solution <- pick_solution(solution_list)
+```
+
+```{r}
+#| eval: false
+play_wordle <- function(solution, valid_list, num_guesses = 6){
+  
+  solution <- toupper(solution)
+  valid_list <- toupper(valid_list)
+  
+  word_length <- length(solution)
+  letters_left <- LETTERS
+  
+  guess_history <- c()
+  feedback_history <- list()
+  
+  cat("You have", num_guesses, 
+      "chances to guess a word of length", word_length, "\n\n")
+  
+  for (i in 1:num_guesses) {
+    
+    cat("Guess", i, "of", num_guesses, "\n")
+    cat("Letters left:", paste(letters_left, collapse=" "), "\n")
+    
+    guess <- readline(paste("Enter guess number", i, ": "))
+    guess <- toupper(guess)
+    
+    if (nchar(guess) != word_length) {
+      cat("Invalid length. Try again.\n\n")
+      next
+    }
+    
+    if (!(guess %in% valid_list)) {
+      cat("Not in valid word list. Try again.\n\n")
+      next
+    }
+    
+    guess_letters <- strsplit(guess, "")[[1]]
+    
+    feedback <- evaluate_guess(guess, solution)
+    
+    guess_history <- c(guess_history, guess)
+    feedback_history[[length(guess_history)]] <- feedback
+    
+    letters_left <- setdiff(letters_left, guess_letters)
+    
+    cat("Feedback:", paste(feedback, collapse=" "), "\n\n")
+    
+    if (all(feedback == "*")) {
+      cat("YOU WON!\n\n")
+      
+      cat("Guess History:\n")
+      for (j in seq_along(guess_history)) {
+        cat(guess_history[j], "->",
+            paste(feedback_history[[j]], collapse=" "), "\n")
+      }
+      return(invisible(NULL))
+    }
+  }
+  
+  cat("YOU LOST!\n")
+  cat("The word was:", paste(solution, collapse=""), "\n\n")
+  
+  cat("Guess History:\n")
+  for (j in seq_along(guess_history)) {
+    cat(guess_history[j], "->",
+        paste(feedback_history[[j]], collapse=" "), "\n")
+  }
+}
+```
+
+```{r}
+#| eval: false
+evaluate_guess <- function(guess, solution) {
+  
+  guess_letters <- strsplit(guess, "")[[1]]
+  solution_letters <- solution
+  
+  feedback <- rep("-", length(solution_letters))
+  
+  for (i in seq_along(solution_letters)) {
+    if (guess_letters[i] == solution_letters[i]) {
+      feedback[i] <- "*"
+    } else if (guess_letters[i] %in% solution_letters) {
+      feedback[i] <- "+"
+    }
+  }
+  
+  return(feedback)
+}
+```
